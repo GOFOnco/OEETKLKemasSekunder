@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes">
+  <title>OEE SYSTEM • TIMELINE MODE</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    
+    :root {
+      --primary: #ec4899;
+      --primary-dark: #be185d;
+      --primary-light: #fbcfe8;
+      --secondary: #a855f7;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --gray: #9ca3af;
+      --oral: #10b981;
+      --steril: #3b82f6;
+      --dark: #1f1729;
+      --light: #fef3f8;
+      --text-dark: #4a3f47;
+      --text-light: #e5e5e5;
+      --border-radius: 12px;
+      --border-radius-sm: 8px;
+      --box-shadow: 0 4px 16px rgba(236, 72, 153, 0.08);
+      --transition: all 0.3s ease;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Trebuchet MS', sans-serif;
+      background: linear-gradient(135deg, #fef3f8 0%, #fce7f3 50%, #f5e6f0 100%);
+      color: var(--text-dark);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    #app { display: flex; flex-direction: column; min-height: 100vh; }
+
+    h1, h2, h3, h4, h5, h6, p, span, div, label, button, input, select, textarea, th, td, option, .btn, .section-title, .chart-title, .score-label, .master-card-name, .master-card-detail, .empty-state-text, .toast, .warning-title, .warning-text, .login-title, .login-label, .login-error {
+      text-transform: uppercase !important;
+      word-break: break-word;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--primary) 0%, #d946a6 50%, var(--primary-dark) 100%);
+      color: white;
+      padding: clamp(8px, 2vw, 16px) clamp(12px, 3vw, 24px);
+      box-shadow: 0 8px 24px rgba(236, 72, 153, 0.2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-content { flex: 1; text-align: center; }
+    .header h1 { font-size: clamp(16px, 4vw, 24px); font-weight: 700; }
+    .header p { font-size: clamp(8px, 1.8vw, 11px); opacity: 0.95; }
+    .header-datetime { text-align: right; font-size: clamp(9px, 1.8vw, 12px); font-weight: 600; }
+    .mode-toggle {
+      background: rgba(255,255,255,0.2);
+      border: 2px solid rgba(255,255,255,0.3);
+      color: white;
+      padding: clamp(6px,1.5vw,10px) clamp(8px,2vw,14px);
+      border-radius: var(--border-radius-sm);
+      cursor: pointer;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tabs-container {
+      display: flex;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid rgba(236,72,153,0.1);
+      overflow-x: auto;
+      position: sticky;
+      top: clamp(60px,10vw,76px);
+      z-index: 99;
+      gap: 2px;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      color: #9ca3af;
+      padding: clamp(8px,2vw,14px) clamp(10px,2.5vw,18px);
+      cursor: pointer;
+      font-size: clamp(10px,1.8vw,13px);
+      font-weight: 600;
+      border-bottom: 3px solid transparent;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); }
+
+    .content { flex: 1; padding: clamp(8px,2vw,20px); }
+    .tab-content { display: none; animation: fadeIn 0.3s ease; }
+    .tab-content.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .form-section, .chart-container, .horizontal-bar-container {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: clamp(12px,3vw,20px);
+      margin-bottom: clamp(12px,2vw,20px);
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(236,72,153,0.1);
+    }
+
+    .section-title {
+      font-size: clamp(12px,2.5vw,16px);
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: clamp(12px,2vw,20px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::before {
+      content: '';
+      width: 4px;
+      height: clamp(14px,3vw,20px);
+      background: linear-gradient(180deg, var(--primary) 0%, #d946a6 100%);
+      border-radius: 2px;
+    }
+    .section-title-oral {
+      font-size: clamp(12px,2.5vw,16px);
+      font-weight: 700;
+      color: var(--oral);
+      margin-bottom: clamp(12px,2vw,20px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title-oral::before {
+      content: '';
+      width: 4px;
+      height: clamp(14px,3vw,20px);
+      background: var(--oral);
+      border-radius: 2px;
+    }
+    .section-title-steril {
+      font-size: clamp(12px,2.5vw,16px);
+      font-weight: 700;
+      color: var(--steril);
+      margin-bottom: clamp(12px,2vw,20px);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title-steril::before {
+      content: '';
+      width: 4px;
+      height: clamp(14px,3vw,20px);
+      background: var(--steril);
+      border-radius: 2px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(200px,100%),1fr));
+      gap: clamp(8px,2vw,16px);
+      margin-bottom: clamp(8px,2vw,16px);
+    }
+    .form-group { display: flex; flex-direction: column; min-width: 0; }
+    .form-group label { font-size: clamp(9px,1.8vw,11px); font-weight: 600; color: #6b4c5c; margin-bottom: 4px; }
+    .form-group input, .form-group select, .form-group textarea {
+      padding: clamp(8px,2vw,12px);
+      border: 2px solid #f3e8f0;
+      border-radius: var(--border-radius-sm);
+      font-size: clamp(11px,2vw,13px);
+      background: #faf9fb;
+    }
+
+    .btn {
+      padding: clamp(8px,1.8vw,14px) clamp(12px,2.5vw,20px);
+      border: none;
+      border-radius: var(--border-radius-sm);
+      font-size: clamp(10px,1.8vw,12px);
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: var(--transition);
+    }
+    .btn-primary { background: linear-gradient(135deg, var(--primary) 0%, #d946a6 100%); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-warning { background: var(--warning); color: white; }
+    .btn-secondary { background: var(--gray); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-small { padding: clamp(4px,1.2vw,8px) clamp(8px,1.5vw,14px); font-size: clamp(9px,1.6vw,11px); }
+
+    .score-cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(120px,100%),1fr));
+      gap: clamp(8px,1.5vw,16px);
+      margin-bottom: clamp(16px,3vw,24px);
+    }
+    .score-card {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: clamp(12px,2vw,20px);
+      text-align: center;
+      box-shadow: var(--box-shadow);
+    }
+    .score-label { font-size: clamp(9px,1.6vw,11px); color: #6b4c5c; font-weight: 600; margin-bottom: clamp(4px,1vw,8px); }
+    .score-value { font-size: clamp(16px,4vw,28px); font-weight: 700; background: linear-gradient(135deg, var(--primary) 0%, #d946a6 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+    /* TIMELINE STYLES */
+    .timeline-container {
+      background: #f8fafc;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+      border: 2px solid var(--primary-light);
+    }
+    .timeline-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .timeline-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+      max-height: 400px;
+      overflow-y: auto;
+    }
+    .timeline-item {
+      background: white;
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-left: 4px solid var(--primary);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+      flex-wrap: wrap;
+    }
+    .timeline-time {
+      min-width: 100px;
+      font-weight: 700;
+      font-size: 13px;
+      font-family: monospace;
+      background: #f1f5f9;
+      padding: 4px 8px;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .timeline-badge {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 20px;
+      color: white;
+    }
+    .badge-kode-1 { background: #f59e0b; }
+    .badge-kode-2 { background: #10b981; }
+    .badge-kode-3 { background: #ef4444; }
+    .badge-kode-5 { background: #8b5cf6; }
+    .badge-kode-6 { background: #ec489a; }
+    .badge-kode-7 { background: #14b8a6; }
+    .badge-kode-8 { background: #f97316; }
+    .badge-kode-9 { background: #6b7280; }
+    .timeline-content { flex: 1; min-width: 150px; }
+    .timeline-kegiatan { font-weight: 700; font-size: 13px; }
+    .timeline-durasi { font-size: 11px; color: #64748b; margin-top: 4px; }
+    .timeline-notes { font-size: 10px; color: #94a3b8; margin-top: 2px; }
+    .timeline-actions { display: flex; gap: 8px; }
+    .timeline-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px,1fr));
+      gap: 12px;
+      margin-top: 16px;
+      padding-top: 16px;
+      border-top: 2px dashed #e2e8f0;
+    }
+    .summary-stat {
+      background: #f1f5f9;
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .summary-stat-label { font-size: 10px; color: #64748b; }
+    .summary-stat-value { font-size: 16px; font-weight: 700; }
+
+    /* PACKER STYLES */
+    .packer-inti-section {
+      background: white;
+      border-radius: 12px;
+      padding: 16px;
+      border: 2px solid #f3e8f0;
+      margin-top: 8px;
+    }
+    .packer-inti-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .packer-checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 8px;
+    }
+    .packer-checkbox-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #faf9fb;
+      border: 1px solid #f3e8f0;
+      cursor: pointer;
+    }
+    .packer-checkbox-item input {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      margin: 0;
+      accent-color: var(--primary);
+    }
+    .packer-checkbox-item span {
+      flex: 1;
+    }
+    .packer-custom-section, .packer-perbantuan-section {
+      background: #e0f2fe;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    .packer-custom-title, .packer-perbantuan-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0369a1;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .packer-custom-row, .packer-perbantuan-row {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 0.5fr;
+      gap: clamp(8px,1.5vw,16px);
+      padding: clamp(10px,2vw,16px);
+      background: #f0f9ff;
+      border-radius: var(--border-radius-sm);
+      margin-bottom: 8px;
+      border: 1px solid #38bdf8;
+      align-items: center;
+    }
+
+    /* PRODUCTION ROW */
+    .produk-row {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      padding: 16px;
+      background: #fdf2f8;
+      border-radius: 12px;
+      border: 2px solid var(--primary);
+      position: relative;
+      margin-bottom: 12px;
+    }
+    .remove-produk-btn {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: var(--danger);
+      color: white;
+      border: none;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .output-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: clamp(8px,2vw,16px);
+      padding: clamp(12px,2.5vw,20px);
+      background: #e6f3ff;
+      border-radius: var(--border-radius-sm);
+      margin-top: clamp(12px,2vw,20px);
+      border: 2px solid #3b82f6;
+    }
+    .output-row .form-group input {
+      background: white;
+    }
+
+    .kode-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 700;
+    }
+    .kode-1 { background: #fef3c7; color: #92400e; }
+    .kode-2 { background: #d1fae5; color: #065f46; }
+    .kode-3 { background: #fee2e2; color: #991b1b; }
+    .kode-5 { background: #ede9fe; color: #5b21b6; }
+    .kode-6 { background: #fce7f3; color: #9d174d; }
+    .kode-7 { background: #cffafe; color: #155e75; }
+    .kode-8 { background: #ffedd5; color: #9a3412; }
+    .kode-9 { background: #f1f5f9; color: #334155; }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.5);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: white;
+      border-radius: 24px;
+      padding: 2rem;
+      max-width: 500px;
+      width: 100%;
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .toast {
+      background: white;
+      padding: 14px 20px;
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      font-weight: 600;
+      border-left: 4px solid var(--primary);
+      animation: slideIn 0.3s ease;
+    }
+    .toast.success { border-left-color: var(--success); background: #f0fdf4; }
+    .toast.error { border-left-color: var(--danger); background: #fef2f2; }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    .table-wrapper { overflow-x: auto; border-radius: 12px; border: 1px solid #e2e8f0; }
+    table { width: 100%; border-collapse: collapse; min-width: 800px; }
+    thead { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); }
+    .oral-table thead { background: linear-gradient(135deg, var(--oral), #059669); }
+    .steril-table thead { background: linear-gradient(135deg, var(--steril), #1d4ed8); }
+    thead th { padding: clamp(8px,1.5vw,14px); color: white; font-weight: 600; text-align: left; }
+    tbody td { padding: clamp(8px,1.5vw,14px); border-bottom: 1px solid #f1f5f9; }
+    tbody tr { cursor: pointer; transition: var(--transition); }
+    tbody tr:hover { background: #fce7f3 !important; }
+
+    .master-data-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(280px,100%),1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .master-card {
+      background: white;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .empty-state { text-align: center; padding: 40px; color: #94a3b8; }
+
+    /* HORIZONTAL BAR */
+    .horizontal-bar-container {
+      background: white;
+      border-radius: var(--border-radius);
+      padding: clamp(16px,3vw,24px);
+      margin-bottom: clamp(16px,2vw,24px);
+      box-shadow: var(--box-shadow);
+      border: 1px solid rgba(236,72,153,0.15);
+    }
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid rgba(236,72,153,0.2);
+    }
+    .bar-title {
+      font-size: clamp(14px,2vw,18px);
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--primary), #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .bar-total {
+      background: linear-gradient(135deg, var(--primary), #a855f7);
+      color: white;
+      padding: 8px 16px;
+      border-radius: 30px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .bar-list { display: flex; flex-direction: column; gap: 16px; }
+    .bar-item {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      padding: 5px 0;
+      border-bottom: 1px dashed rgba(0,0,0,0.05);
+    }
+    .bar-label {
+      width: 200px;
+      font-size: 12px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .bar-wrapper {
+      flex: 1;
+      height: 36px;
+      background: #f0f0f0;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+    .bar-fill-lsm {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #ec4899);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 15px;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .bar-fill-lsnm {
+      height: 100%;
+      background: linear-gradient(90deg, #f59e0b, #ec4899);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 15px;
+      color: white;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .bar-value {
+      min-width: 90px;
+      text-align: right;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--primary-dark);
+      background: rgba(236,72,153,0.1);
+      padding: 5px 10px;
+      border-radius: 20px;
+    }
+
+    .pe-low { color: #ef4444 !important; font-weight: 800 !important; }
+    .oee-low { color: #ef4444 !important; font-weight: 800 !important; }
+    .a-low { color: #ef4444 !important; }
+    .p-low { color: #ef4444 !important; }
+    .q-low { color: #ef4444 !important; }
+
+    body.dark-mode {
+      background: linear-gradient(135deg, #1f1729 0%, #2d1f35 100%);
+      color: var(--text-light);
+    }
+    body.dark-mode .form-section,
+    body.dark-mode .score-card,
+    body.dark-mode .chart-container,
+    body.dark-mode .timeline-container,
+    body.dark-mode .modal-content,
+    body.dark-mode .master-card,
+    body.dark-mode .packer-inti-section,
+    body.dark-mode .packer-custom-section,
+    body.dark-mode .horizontal-bar-container {
+      background: #2d2236;
+      border-color: rgba(236,72,153,0.15);
+    }
+    body.dark-mode .timeline-item { background: #3d2a3a; }
+    body.dark-mode .summary-stat { background: #2d1f35; }
+    body.dark-mode .packer-checkbox-item { background: #3d2a3a; border-color: #4a3a5a; }
+
+    .text-right { text-align: right; }
+    .text-center { text-align: center; }
+    .text-red-600 { color: #ef4444 !important; }
+    .text-green-600 { color: #10b981 !important; }
+    .font-bold { font-weight: 700; }
+    .w-100 { width: 100%; }
+    .mt-2 { margin-top: 8px; }
+    .mt-16 { margin-top: 16px; }
+    .flex-1 { flex: 1; }
+
+    @media (max-width: 768px) {
+      .timeline-item { flex-direction: column; align-items: flex-start; }
+      .timeline-time { width: 100%; }
+      .timeline-actions { width: 100%; justify-content: flex-end; }
+      .packer-custom-row, .packer-perbantuan-row { grid-template-columns: 1fr; gap: 8px; }
+      .produk-row { grid-template-columns: 1fr; }
+      .bar-label { width: 120px; }
+    }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// ==================== KONFIGURASI ====================
+const MASTER_PASSWORD = 'admin123';
+const TARGET_A = 93;
+const TARGET_P = 95;
+const TARGET_Q = 98;
+
+const KODE_TKL = {
+  1: { name: 'ODT - SETUP/PERSIAPAN', icon: '🔧', hasDuration: true, isODT: true },
+  2: { name: 'RUNNING / PRODUKSI', icon: '⚙️', hasDuration: false, isRunning: true },
+  3: { name: 'LINE STOP MESIN', icon: '⚠️', hasDuration: false, isLSM: true },
+  5: { name: 'ODT - 5R/CLIT', icon: '🧹', hasDuration: true, isODT: true },
+  6: { name: 'ODT - PM/TAG', icon: '🔩', hasDuration: false, isODT: true },
+  7: { name: 'ODT - CLEANING', icon: '🧼', hasDuration: true, isODT: true },
+  8: { name: 'ODT - ISTIRAHAT/BRIEFING', icon: '☕', hasDuration: true, isODT: true },
+  9: { name: 'LINE STOP NON MESIN', icon: '⏸️', hasDuration: false, isLSNM: true }
+};
+
+const SHIFTS = {
+  'Shift 1': { start: '07:00', end: '15:30', minutes: 510 },
+  'Shift 2': { start: '15:20', end: '22:50', minutes: 450 },
+  'Shift 3': { start: '22:40', end: '07:10', minutes: 510 },
+  'Longshift Pagi': { start: '07:00', end: '19:00', minutes: 720 },
+  'Longshift Malam': { start: '19:00', end: '07:00', minutes: 720 }
+};
+
+// ==================== STORAGE KEYS ====================
+const STORAGE_KEYS = {
+  PRODUK: 'oee_produk',
+  PACKER: 'oee_packer',
+  LIBRARY_KEGIATAN: 'oee_library_kegiatan',
+  OEE_RECORDS: 'oee_records',
+  AUDIT_TRAIL: 'oee_audit'
+};
+
+// ==================== GLOBAL STATE ====================
+let state = {
+  currentTab: 'dashboard',
+  isMasterDataUnlocked: false,
+  theme: localStorage.getItem('darkMode') === 'true' ? 'dark' : 'light',
+  
+  produk: [],
+  packer: [],
+  libraryKegiatan: [],
+  oee_records: [],
+  audit_trail: [],
+  
+  selectedDate: new Date().toISOString().split('T')[0],
+  selectedShift: '',
+  timelineKegiatan: [],
+  
+  produkRows: [{ id: 'prod_' + Date.now(), productId: '', batchNumber: '' }],
+  packerInti: [],
+  packerCustom: [],
+  perbantuan: [],
+  goodOutput: 0,
+  reject: 0,
+  
+  shiftMinutes: 0,
+  
+  filterStartDate: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
+  filterEndDate: new Date().toISOString().split('T')[0],
+  filterShift: '',
+  filterProduct: '',
+  
+  selectedRecordId: null,
+  charts: {}
+};
+
+// ==================== HELPER FUNCTIONS ====================
+function toUpper(str) { return str ? str.toString().toUpperCase() : ''; }
+
+function showToast(msg, type = 'success') {
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = toUpper(msg);
+  const container = document.getElementById('toast-container');
+  if (container) { container.appendChild(toast); setTimeout(() => toast.remove(), 3000); }
+  else { alert(msg); }
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  try { return new Date(dateStr).toLocaleDateString('id-ID'); }
+  catch { return dateStr; }
+}
+
+function hitungDurasi(dari, sampai) {
+  if (!dari || !sampai) return 0;
+  const [h1,m1] = dari.split(':').map(Number);
+  const [h2,m2] = sampai.split(':').map(Number);
+  let durasi = (h2 * 60 + m2) - (h1 * 60 + m1);
+  if (durasi < 0) durasi += 24 * 60;
+  return durasi;
+}
+
+function getShiftStart() { return state.selectedShift ? SHIFTS[state.selectedShift]?.start || '07:00' : '07:00'; }
+function getShiftEnd() { return state.selectedShift ? SHIFTS[state.selectedShift]?.end || '15:30' : '15:30'; }
+function getNextStart() {
+  if (state.timelineKegiatan.length === 0) return getShiftStart();
+  return state.timelineKegiatan[state.timelineKegiatan.length - 1].jam;
+}
+
+function formatPackerDisplay(record) {
+  if (!record.packers) return '-';
+  let intiPackers = [], customPackers = [];
+  if (typeof record.packers === 'string') {
+    if (record.packers.includes('|')) {
+      const parts = record.packers.split('|');
+      intiPackers = parts[0].split(',').map(n => n.trim()).filter(Boolean);
+      try {
+        const customParsed = JSON.parse(parts[1].trim());
+        if (Array.isArray(customParsed)) customPackers = customParsed.map(p => p.inisial).filter(Boolean);
+      } catch(e) {}
+    } else if (record.packers.startsWith('[')) {
+      try {
+        const parsed = JSON.parse(record.packers);
+        if (Array.isArray(parsed)) customPackers = parsed.map(p => p.inisial).filter(Boolean);
+      } catch(e) { intiPackers = record.packers.split(',').map(n => n.trim()).filter(Boolean); }
+    } else {
+      intiPackers = record.packers.split(',').map(n => n.trim()).filter(Boolean);
+    }
+  }
+  let display = '';
+  if (intiPackers.length) display += intiPackers.join(', ');
+  if (customPackers.length) { if (display) display += ' | '; display += customPackers.join(', '); }
+  return display || '-';
+}
+
+// ==================== HITUNG OEE DARI TIMELINE ====================
+function hitungOEEDariTimeline() {
+  let totalRunning = 0, totalLSM = 0, totalLSNM = 0, totalODT = 0, odtExceeds = [];
+  
+  state.timelineKegiatan.forEach(k => {
+    const durasi = hitungDurasi(k.dari, k.jam);
+    const kode = parseInt(k.kode);
+    if (kode === 2) totalRunning += durasi;
+    else if (kode === 3) totalLSM += durasi;
+    else if (kode === 9) totalLSNM += durasi;
+    else if ([1,5,6,7,8].includes(kode)) {
+      const libraryItem = state.libraryKegiatan.find(l => l.nama === k.kegiatan);
+      const standar = libraryItem?.durasi || 0;
+      if (standar > 0 && durasi > standar) {
+        totalODT += standar;
+        totalLSNM += (durasi - standar);
+        odtExceeds.push({ kegiatan: k.kegiatan, standar, actual: durasi, exceed: durasi - standar });
+      } else totalODT += durasi;
+    }
+  });
+  
+  const plannedTime = state.shiftMinutes - totalODT;
+  const availableTime = plannedTime - totalLSM - totalLSNM;
+  let availActual = plannedTime > 0 ? (availableTime / plannedTime) * 100 : 0;
+  let avail365 = state.shiftMinutes > 0 ? (availableTime / state.shiftMinutes) * 100 : 0;
+  
+  let totalTargetRate = 0;
+  state.produkRows.forEach(row => {
+    if (row.productId) {
+      const product = state.produk.find(p => p.id == row.productId);
+      if (product) totalTargetRate += product.target;
+    }
+  });
+  if (totalTargetRate === 0 && state.produkRows.filter(r => r.productId).length > 0) totalTargetRate = 1;
+  const produkCount = state.produkRows.filter(r => r.productId).length || 1;
+  const targetOutput = totalRunning * (totalTargetRate / produkCount);
+  
+  const totalGood = state.goodOutput;
+  const totalReject = state.reject;
+  const totalProduksi = totalGood + totalReject;
+  
+  let performance = targetOutput > 0 ? (totalGood / targetOutput) * 100 : 0;
+  performance = Math.min(100, performance);
+  let quality = totalProduksi > 0 ? (totalGood / totalProduksi) * 100 : 100;
+  let oeeActual = (availActual / 100) * (performance / 100) * (quality / 100) * 100;
+  let oee365 = (avail365 / 100) * (performance / 100) * (quality / 100) * 100;
+  
+  return { totalRunning, totalLSM, totalLSNM, totalODT, odtExceeds,
+    availActual, avail365, performance, quality,
+    targetOutput, totalGood, totalReject,
+    oeeActual, oee365,
+    sisaJamKerja: Math.max(0, state.shiftMinutes - totalODT - totalLSM - totalLSNM - totalRunning) };
+}
+
+// ==================== LOAD & SAVE DATA ====================
+function loadDataFromStorage() {
+  try {
+    state.produk = JSON.parse(localStorage.getItem(STORAGE_KEYS.PRODUK) || '[]');
+    state.packer = JSON.parse(localStorage.getItem(STORAGE_KEYS.PACKER) || '[]');
+    state.libraryKegiatan = JSON.parse(localStorage.getItem(STORAGE_KEYS.LIBRARY_KEGIATAN) || '[]');
+    state.oee_records = JSON.parse(localStorage.getItem(STORAGE_KEYS.OEE_RECORDS) || '[]');
+    state.audit_trail = JSON.parse(localStorage.getItem(STORAGE_KEYS.AUDIT_TRAIL) || '[]');
+  } catch(e) { console.error(e); }
+}
+
+function saveDataToStorage() {
+  localStorage.setItem(STORAGE_KEYS.PRODUK, JSON.stringify(state.produk));
+  localStorage.setItem(STORAGE_KEYS.PACKER, JSON.stringify(state.packer));
+  localStorage.setItem(STORAGE_KEYS.LIBRARY_KEGIATAN, JSON.stringify(state.libraryKegiatan));
+  localStorage.setItem(STORAGE_KEYS.OEE_RECORDS, JSON.stringify(state.oee_records));
+  localStorage.setItem(STORAGE_KEYS.AUDIT_TRAIL, JSON.stringify(state.audit_trail));
+}
+
+function addAuditLog(activity, detail) {
+  state.audit_trail.unshift({ id: Date.now(), timestamp: new Date().toISOString(), activity: toUpper(activity), detail: toUpper(detail) });
+  if (state.audit_trail.length > 500) state.audit_trail.pop();
+  saveDataToStorage();
+}
+
+// ==================== DASHBOARD FUNCTIONS ====================
+function getFilteredRecords() {
+  return state.oee_records.filter(r => {
+    if (state.filterStartDate && r.date < state.filterStartDate) return false;
+    if (state.filterEndDate && r.date > state.filterEndDate) return false;
+    if (state.filterShift && r.shift !== state.filterShift) return false;
+    if (state.filterProduct) {
+      const hasProduct = r.batches?.some(b => b.batch?.includes(state.filterProduct)) || r.batches?.some(b => b.product?.includes(state.filterProduct));
+      if (!hasProduct) return false;
+    }
+    return true;
+  });
+}
+
+function calculateMetrics(records) {
+  if (!records.length) return { avgOEEActual: 0, avgOEE365: 0, totalOutput: 0 };
+  const avgOEEActual = records.reduce((s, r) => s + (r.oee_actual || 0), 0) / records.length;
+  const avgOEE365 = records.reduce((s, r) => s + (r.oee_365 || 0), 0) / records.length;
+  const totalOutput = records.reduce((s, r) => s + (r.total_good || 0), 0);
+  return { avgOEEActual, avgOEE365, totalOutput };
+}
+
+function getLineStopData(records) {
+  const lsmMap = new Map(), lsnmMap = new Map();
+  let totalLSM = 0, totalLSNM = 0;
+  records.forEach(record => {
+    if (record.kegiatan) {
+      record.kegiatan.forEach(k => {
+        const durasi = hitungDurasi(k.dari, k.jam);
+        if (k.kode === 3) { lsmMap.set(k.kegiatan, (lsmMap.get(k.kegiatan) || 0) + durasi); totalLSM += durasi; }
+        else if (k.kode === 9) { lsnmMap.set(k.kegiatan, (lsnmMap.get(k.kegiatan) || 0) + durasi); totalLSNM += durasi; }
+      });
+    }
+  });
+  return { lsmMap, lsnmMap, totalLSM, totalLSNM };
+}
+
+function renderHorizontalBars(records) {
+  const { lsmMap, lsnmMap, totalLSM, totalLSNM } = getLineStopData(records);
+  const lsmContainer = document.getElementById('lsm-bar-list');
+  if (lsmContainer) {
+    if (lsmMap.size === 0) lsmContainer.innerHTML = '<div class="empty-state">BELUM ADA DATA LINE STOP MESIN</div>';
+    else {
+      const sorted = Array.from(lsmMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10);
+      lsmContainer.innerHTML = sorted.map(([nama, durasi]) => {
+        const pct = totalLSM > 0 ? (durasi / totalLSM) * 100 : 0;
+        return `<div class="bar-item"><div class="bar-label">${nama}</div><div class="bar-wrapper"><div class="bar-fill-lsm" style="width: ${pct}%;">${pct > 8 ? Math.round(durasi)+' min' : ''}</div></div><div class="bar-value">${Math.round(durasi)} min (${pct.toFixed(1)}%)</div></div>`;
+      }).join('');
+    }
+    document.getElementById('lsm-total').textContent = `TOTAL: ${Math.round(totalLSM)} MIN`;
+  }
+  const lsnmContainer = document.getElementById('lsnm-bar-list');
+  if (lsnmContainer) {
+    if (lsnmMap.size === 0) lsnmContainer.innerHTML = '<div class="empty-state">BELUM ADA DATA LINE STOP NON MESIN</div>';
+    else {
+      const sorted = Array.from(lsnmMap.entries()).sort((a,b)=>b[1]-a[1]).slice(0,10);
+      lsnmContainer.innerHTML = sorted.map(([nama, durasi]) => {
+        const pct = totalLSNM > 0 ? (durasi / totalLSNM) * 100 : 0;
+        return `<div class="bar-item"><div class="bar-label">${nama}</div><div class="bar-wrapper"><div class="bar-fill-lsnm" style="width: ${pct}%;">${pct > 8 ? Math.round(durasi)+' min' : ''}</div></div><div class="bar-value">${Math.round(durasi)} min (${pct.toFixed(1)}%)</div></div>`;
+      }).join('');
+    }
+    document.getElementById('lsnm-total').textContent = `TOTAL: ${Math.round(totalLSNM)} MIN`;
+  }
+}
+
+function renderCharts() {
+  const records = getFilteredRecords();
+  const monthly = {};
+  for (let m = 1; m <= 12; m++) monthly[`${new Date().getFullYear()}-${String(m).padStart(2,'0')}`] = [];
+  records.forEach(r => { const mk = r.date?.substring(0,7); if (monthly[mk]) monthly[mk].push(r.oee_actual || 0); });
+  const monthlyLabels = Object.keys(monthly).map(ym => { const [y,m]=ym.split('-'); return new Date(y,m-1).toLocaleDateString('id-ID',{month:'short',year:'numeric'}); });
+  const monthlyData = Object.values(monthly).map(arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0);
+  const ctxM = document.getElementById('chart-oee-monthly')?.getContext('2d');
+  if (ctxM) { if (state.charts.monthly) state.charts.monthly.destroy(); state.charts.monthly = new Chart(ctxM, { type:'line', data:{ labels:monthlyLabels, datasets:[{ label:'RATA-RATA OEE BULANAN', data:monthlyData, borderColor:'#ec4899', tension:0.4, fill:true }] }, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, max:100 } } } }); }
+  
+  const today = new Date(), year = today.getFullYear(), month = today.getMonth()+1, lastDay = new Date(year, month, 0).getDate();
+  const daily = {};
+  for (let d=1; d<=lastDay; d++) daily[`${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`] = [];
+  records.forEach(r => { if (daily[r.date]) daily[r.date].push(r.oee_actual || 0); });
+  const dailyLabels = Object.keys(daily).map(d => new Date(d).toLocaleDateString('id-ID',{day:'2-digit',month:'short'}));
+  const dailyData = Object.values(daily).map(arr => arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : 0);
+  const ctxD = document.getElementById('chart-oee-daily')?.getContext('2d');
+  if (ctxD) { if (state.charts.daily) state.charts.daily.destroy(); state.charts.daily = new Chart(ctxD, { type:'line', data:{ labels:dailyLabels, datasets:[{ label:'RATA-RATA OEE HARIAN', data:dailyData, borderColor:'#a855f7', tension:0.4, fill:true }] }, options:{ responsive:true, maintainAspectRatio:false, scales:{ y:{ beginAtZero:true, max:100 } } } }); }
+}
+
+// ==================== RENDER DASHBOARD ====================
+function renderDashboard() {
+  const records = getFilteredRecords();
+  const metrics = calculateMetrics(records);
+  const oralRecords = records.filter(r => { const bp = r.batches?.[0]?.product || ''; return bp.toLowerCase().includes('oral'); });
+  const sterilRecords = records.filter(r => { const bp = r.batches?.[0]?.product || ''; return bp.toLowerCase().includes('steril'); });
+  const uniqueProducts = [...new Set(records.flatMap(r => r.batches?.map(b => b.product) || []).filter(Boolean))];
+  
+  return `
+    <div class="form-section"><div class="section-title">FILTER DASHBOARD</div>
+      <div class="form-row">
+        <div class="form-group"><label>TANGGAL MULAI</label><input type="date" id="filter-start" value="${state.filterStartDate}" onchange="window.updateFilter('startDate', this.value)"></div>
+        <div class="form-group"><label>TANGGAL AKHIR</label><input type="date" id="filter-end" value="${state.filterEndDate}" onchange="window.updateFilter('endDate', this.value)"></div>
+        <div class="form-group"><label>SHIFT</label><select id="filter-shift" onchange="window.updateFilter('shift', this.value)"><option value="">SEMUA SHIFT</option>${Object.keys(SHIFTS).map(s => `<option value="${s}" ${state.filterShift===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        <div class="form-group"><label>PRODUK</label><select id="filter-product" onchange="window.updateFilter('product', this.value)"><option value="">SEMUA PRODUK</option>${uniqueProducts.map(p => `<option value="${p}" ${state.filterProduct===p?'selected':''}>${p}</option>`).join('')}</select></div>
+        <div style="display:flex; align-items:flex-end;"><button class="btn btn-secondary" onclick="window.resetFilters()">RESET</button></div>
+      </div>
+    </div>
+    <div class="score-cards">
+      <div class="score-card"><div class="score-label">OEE ACTUAL</div><div class="score-value">${metrics.avgOEEActual.toFixed(1)}%</div></div>
+      <div class="score-card"><div class="score-label">OEE 365</div><div class="score-value">${metrics.avgOEE365.toFixed(1)}%</div></div>
+      <div class="score-card"><div class="score-label">TOTAL GOOD</div><div class="score-value">${Math.round(metrics.totalOutput)}</div></div>
+    </div>
+    <div class="chart-container"><div class="section-title">📈 OEE PER BULAN</div><div style="height:350px;"><canvas id="chart-oee-monthly"></canvas></div></div>
+    <div class="chart-container"><div class="section-title">📊 OEE PER HARI</div><div style="height:350px;"><canvas id="chart-oee-daily"></canvas></div></div>
+    <div class="form-section"><div class="section-title-oral">💊 OUTPUT ORAL (KLIK BARIS UNTUK DETAIL)</div><div class="table-wrapper"><table class="oral-table"><thead><tr><th>TANGGAL</th><th>SHIFT</th><th>PACKER</th><th>BATCH</th><th class="text-right">TARGET</th><th class="text-right">GOOD</th><th class="text-right">REJECT</th><th class="text-right">PE</th></tr></thead><tbody id="table-oee-oral">${oralRecords.slice(0,20).map(r => { const t=Math.round(r.target_output||0), g=Math.round(r.total_good||0), rej=Math.round(r.total_defect||0), pe=t>0?((g/t)*100).toFixed(1):'0.0'; return `<tr onclick='window.showDetailModal(${JSON.stringify(r).replace(/'/g,"&apos;")})'><td>${r.date||'-'}</td><td>${r.shift||'-'}</td><td>${formatPackerDisplay(r)}</td><td>${r.batches?.[0]?.batch||'-'}</td><td class="text-right"><strong>${t}</strong></td><td class="text-right"><strong>${g}</strong></td><td class="text-right">${rej}</td><td class="text-right ${parseFloat(pe)<100?'pe-low':''}"><strong>${pe}%</strong></td></tr>`; }).join('')}${oralRecords.length===0?'<tr><td colspan="8" class="text-center">BELUM ADA DATA ORAL</td></tr>':''}</tbody></table></div></div>
+    <div class="form-section"><div class="section-title-steril">🧪 OUTPUT STERIL (KLIK BARIS UNTUK DETAIL)</div><div class="table-wrapper"><table class="steril-table"><thead><tr><th>TANGGAL</th><th>SHIFT</th><th>PACKER</th><th>BATCH</th><th class="text-right">TARGET</th><th class="text-right">GOOD</th><th class="text-right">REJECT</th><th class="text-right">PE</th></tr></thead><tbody id="table-oee-steril">${sterilRecords.slice(0,20).map(r => { const t=Math.round(r.target_output||0), g=Math.round(r.total_good||0), rej=Math.round(r.total_defect||0), pe=t>0?((g/t)*100).toFixed(1):'0.0'; return `<tr onclick='window.showDetailModal(${JSON.stringify(r).replace(/'/g,"&apos;")})'><td>${r.date||'-'}</td><td>${r.shift||'-'}</td><td>${formatPackerDisplay(r)}</td><td>${r.batches?.[0]?.batch||'-'}</td><td class="text-right"><strong>${t}</strong></td><td class="text-right"><strong>${g}</strong></td><td class="text-right">${rej}</td><td class="text-right ${parseFloat(pe)<100?'pe-low':''}"><strong>${pe}%</strong></td></tr>`; }).join('')}${sterilRecords.length===0?'<tr><td colspan="8" class="text-center">BELUM ADA DATA STERIL</td></tr>':''}</tbody></table></div></div>
+    <div class="form-section"><div class="section-title">📋 OEE HISTORY (KLIK BARIS UNTUK DETAIL LENGKAP)</div><div class="table-wrapper"><table><thead><tr><th>DATE</th><th>SHIFT</th><th>PIC</th><th>BATCH</th><th class="text-right">A%</th><th class="text-right">P%</th><th class="text-right">Q%</th><th class="text-right">OEE ACTUAL</th><th>NOTES</th></tr></thead><tbody>${records.slice(0,20).map(r => { const a=r.availability||0, p=r.performance||0, q=r.quality||0, o=r.oee_actual||0; return `<tr onclick='window.showDetailModal(${JSON.stringify(r).replace(/'/g,"&apos;")})'><td>${r.date||'-'}</td><td>${r.shift||'-'}</td><td>${formatPackerDisplay(r)}</td><td>${r.batches?.[0]?.batch||'-'}</td><td class="text-right ${a<TARGET_A?'a-low':''}">${a.toFixed(1)}%</td><td class="text-right ${p<TARGET_P?'p-low':''}">${p.toFixed(1)}%</td><td class="text-right ${q<TARGET_Q?'q-low':''}">${q.toFixed(1)}%</td><td class="text-right ${o<88?'oee-low':''}"><strong>${o.toFixed(1)}%</strong></td><td>${r.notes||'-'}</td></tr>`; }).join('')}${records.length===0?'<tr><td colspan="9" class="text-center">BELUM ADA DATA</td></tr>':''}</tbody></table></div></div>
+    <div class="horizontal-bar-container"><div class="bar-header"><div class="bar-title">⚡ LINE STOP MESIN</div><div class="bar-total" id="lsm-total">TOTAL: 0 MIN</div></div><div id="lsm-bar-list" class="bar-list"></div></div>
+    <div class="horizontal-bar-container"><div class="bar-header"><div class="bar-title">🔧 LINE STOP NON MESIN</div><div class="bar-total" id="lsnm-total">TOTAL: 0 MIN</div></div><div id="lsnm-bar-list" class="bar-list"></div></div>
+  `;
+}
+
+// ==================== RENDER INPUT TAB ====================
+function renderInputTab() {
+  const oee = hitungOEEDariTimeline();
+  const targetOutput = Math.round(oee.targetOutput);
+  const productOptions = '<option value="">-- PILIH PRODUK --</option>' + state.produk.map(p => `<option value="${p.id}">${p.nama} (TARGET: ${p.target} DUS/MENIT)</option>`).join('');
+  const packerOptions = '<option value="">-- PILIH PACKER --</option>' + state.packer.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  const goodValue = state.goodOutput === 0 ? '' : state.goodOutput;
+  
+  return `
+    <form id="form-oee" onsubmit="event.preventDefault(); window.submitOEE()">
+      <div class="form-section"><div class="section-title">📋 INFORMASI SHIFT</div>
+        <div class="form-row">
+          <div class="form-group"><label>TANGGAL</label><input type="date" id="input-date" value="${state.selectedDate}" onchange="window.updateInputDate(this.value)"></div>
+          <div class="form-group"><label>SHIFT</label><select id="input-shift" onchange="window.updateInputShift(this.value)"><option value="">PILIH SHIFT</option>${Object.keys(SHIFTS).map(s => `<option value="${s}" ${state.selectedShift===s?'selected':''}>${s}</option>`).join('')}</select></div>
+        </div>
+      </div>
+      
+      <div class="timeline-container"><div class="timeline-header"><div class="timeline-title">⏱️ TIMELINE KEGIATAN (REAL TIME)</div><button type="button" class="btn btn-primary btn-small" onclick="window.showTambahKegiatanModal()">➕ TAMBAH KEGIATAN</button></div>
+        <div class="timeline-list">${renderTimelineList()}</div>
+        <div class="timeline-summary">
+          <div class="summary-stat"><div class="summary-stat-label">RUNNING (K2)</div><div class="summary-stat-value" style="color:#10b981;">${oee.totalRunning} MIN</div></div>
+          <div class="summary-stat"><div class="summary-stat-label">ODT (K1,5,6,7,8)</div><div class="summary-stat-value" style="color:#f59e0b;">${oee.totalODT} MIN</div></div>
+          <div class="summary-stat"><div class="summary-stat-label">LS MESIN (K3)</div><div class="summary-stat-value" style="color:#ef4444;">${oee.totalLSM} MIN</div></div>
+          <div class="summary-stat"><div class="summary-stat-label">LS NON MESIN (K9+EXCEED)</div><div class="summary-stat-value" style="color:#6b7280;">${oee.totalLSNM} MIN</div></div>
+        </div>
+        ${oee.odtExceeds.length > 0 ? `<div style="margin-top:12px; padding:10px; background:#fef3c7; border-radius:8px;"><div style="font-size:11px; font-weight:700; color:#92400e;">⚠️ ODT EXCEED (OTOMATIS KE LS NON MESIN)</div>${oee.odtExceeds.map(ex => `<div style="font-size:10px;">${ex.kegiatan}: ${ex.exceed} menit exceed</div>`).join('')}</div>` : ''}
+      </div>
+      
+      <div class="form-section"><div class="section-title">📦 DATA PRODUKSI</div>
+        <div id="produk-rows-container">${state.produkRows.map((prod, idx) => `<div class="produk-row">${state.produkRows.length>1?`<button type="button" class="remove-produk-btn" onclick="window.removeProdukRow('${prod.id}')">×</button>`:''}<div class="form-group"><label>PRODUK ${idx+1}</label><select onchange="window.updateProdukRow('${prod.id}', 'productId', this.value)">${productOptions.replace(`value="${prod.productId}"`,`value="${prod.productId}" selected`)}</select></div><div class="form-group"><label>NOMOR BATCH ${idx+1}</label><input type="text" value="${prod.batchNumber}" placeholder="CONTOH: BATCH001" onchange="window.updateProdukRow('${prod.id}', 'batchNumber', this.value)"></div></div>`).join('')}</div>
+        <button type="button" class="btn btn-primary w-100 mt-2" onclick="window.addProdukRow()">+ TAMBAH PRODUK / BATCH</button>
+      </div>
+      
+      <div class="packer-inti-section"><div class="packer-inti-title">👥 PACKER INTI (DARI MASTER DATA)</div><div id="packer-inti-checkbox">${renderPackerIntiCheckbox()}</div></div>
+      
+      <div class="packer-custom-section"><div class="packer-custom-title">⭐ PACKER CUSTOM (TAMBAHAN)</div><div id="packer-custom-list">${renderPackerCustomList(packerOptions)}</div><button type="button" class="btn btn-add-packer-custom w-100 mt-2" onclick="window.addPackerCustom()">+ TAMBAH PACKER CUSTOM</button></div>
+      
+      <div class="packer-custom-section" style="background:#fff3cd; border-color:#f59e0b;"><div class="packer-custom-title" style="color:#b45309;">🔧 PACKER PERBANTUAN</div><div id="perbantuan-list">${renderPerbantuanList(packerOptions)}</div><button type="button" class="btn btn-warning w-100 mt-2" onclick="window.addPerbantuan()">+ TAMBAH PERBANTUAN</button></div>
+      
+      <div class="form-section"><div class="section-title">📊 OUTPUT & REJECT</div>
+        <div class="output-row">
+          <div class="form-group"><label>GOOD OUTPUT (DUS)</label><input type="number" id="good-output" value="${goodValue}" min="0" step="0.1" placeholder="TARGET: ${targetOutput} DUS" class="placeholder-target" onchange="window.updateOutputReject('good', this.value)"></div>
+          <div class="form-group"><label>REJECT (DUS)</label><input type="number" id="reject-output" value="${state.reject===0?'':state.reject}" min="0" step="0.1" placeholder="REJECT" onchange="window.updateOutputReject('reject', this.value)"></div>
+        </div>
+      </div>
+      
+      <div class="form-section"><div class="section-title">📝 NOTES</div><textarea id="input-notes" rows="2" style="width:100%; padding:10px; border-radius:8px; border:1px solid #e2e8f0;"></textarea></div>
+      
+      <div class="form-section"><div class="section-title">📊 HASIL PERHITUNGAN OEE</div>
+        <div class="score-cards">
+          <div class="score-card"><div class="score-label">AVAILABILITY</div><div class="score-value">${oee.availActual.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">AVAILABILITY 365</div><div class="score-value">${oee.avail365.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">PERFORMANCE</div><div class="score-value">${oee.performance.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">QUALITY</div><div class="score-value">${oee.quality.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">OEE ACTUAL</div><div class="score-value">${oee.oeeActual.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">OEE 365</div><div class="score-value">${oee.oee365.toFixed(1)}%</div></div>
+          <div class="score-card"><div class="score-label">GOOD OUTPUT</div><div class="score-value">${oee.totalGood} DUS</div></div>
+          <div class="score-card"><div class="score-label">REJECT</div><div class="score-value">${oee.totalReject} DUS</div></div>
+        </div>
+      </div>
+      
+      <div style="display:flex; gap:12px; margin-bottom:20px;"><button type="submit" class="btn btn-primary" style="flex:1;">💾 SIMPAN SHIFT</button><button type="button" class="btn btn-secondary" style="flex:1;" onclick="window.resetInputForm()">🔄 RESET</button></div>
+    </form>
+  `;
+}
+
+function renderTimelineList() {
+  if (state.timelineKegiatan.length === 0) return '<div style="text-align:center; padding:40px; color:#94a3b8;">BELUM ADA KEGIATAN<br><span style="font-size:12px;">KLIK TAMBAH KEGIATAN UNTUK MEMULAI</span></div>';
+  return state.timelineKegiatan.map((k,i) => {
+    const durasi = hitungDurasi(k.dari, k.jam);
+    const info = KODE_TKL[k.kode] || { name:'UNKNOWN', icon:'❓' };
+    return `<div class="timeline-item"><div class="timeline-time">${k.dari} - ${k.jam}</div><div class="timeline-badge badge-kode-${k.kode}">${k.kode}</div><div class="timeline-content"><div class="timeline-kegiatan">${info.icon} ${k.kegiatan}</div><div class="timeline-durasi">Durasi: ${durasi} menit</div>${k.notes?`<div class="timeline-notes">📝 ${k.notes}</div>`:''}${k.wr?`<div class="timeline-notes">📋 WR: ${k.wr}</div>`:''}</div><div class="timeline-actions"><button type="button" class="btn btn-danger btn-small" onclick="window.hapusKegiatan(${i})">HAPUS</button></div></div>`;
+  }).join('');
+}
+
+function renderPackerIntiCheckbox() {
+  if (!state.packer.length) return '<div class="empty-state">BELUM ADA DATA PACKER</div>';
+  const sorted = [...state.packer].sort((a,b)=>a.nama.localeCompare(b.nama));
+  return `<div class="packer-checkbox-grid">${sorted.map(p => {
+    const inCustom = state.packerCustom.some(c => c.packerId == p.id);
+    const isChecked = state.packerInti.includes(p.id);
+    return `<label class="packer-checkbox-item" style="${inCustom?'opacity:0.5;':''}"><input type="checkbox" value="${p.id}" ${isChecked?'checked':''} ${inCustom?'disabled':''} onchange="window.togglePackerInti('${p.id}', this.checked)"><span>${p.nama} ${inCustom?'(DI CUSTOM)':''}</span></label>`;
+  }).join('')}</div><div style="margin-top:8px; font-size:11px;">TERPILIH: ${state.packerInti.length} PACKER INTI</div>`;
+}
+
+function renderPackerCustomList(packerOptions) {
+  if (state.packerCustom.length === 0) return '<div class="empty-state">BELUM ADA PACKER CUSTOM</div>';
+  const available = state.packer.filter(p => !state.packerInti.includes(p.id));
+  const opts = '<option value="">-- PILIH PACKER --</option>' + available.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  return state.packerCustom.map(p => `<div class="packer-custom-row"><div class="form-group"><label>PACKER</label><select onchange="window.updatePackerCustom('${p.id}', 'packerId', this.value)">${opts.replace(`value="${p.packerId}"`,`value="${p.packerId}" selected`)}</select></div><div class="form-group"><label>JAM START</label><input type="time" value="${p.jamStart||''}" onchange="window.updatePackerCustom('${p.id}', 'jamStart', this.value)"></div><div class="form-group"><label>JAM END</label><input type="time" value="${p.jamEnd||''}" onchange="window.updatePackerCustom('${p.id}', 'jamEnd', this.value)"></div><div><button type="button" class="btn btn-danger btn-small w-100" onclick="window.removePackerCustom('${p.id}')">HAPUS</button></div></div>`).join('');
+}
+
+function renderPerbantuanList(packerOptions) {
+  if (state.perbantuan.length === 0) return '<div class="empty-state">BELUM ADA PERBANTUAN</div>';
+  const opts = '<option value="">-- PILIH PACKER --</option>' + state.packer.map(p => `<option value="${p.id}">${p.nama}</option>`).join('');
+  return state.perbantuan.map(p => `<div class="packer-custom-row" style="background:#fff9e6;"><div class="form-group"><label>PACKER</label><select onchange="window.updatePerbantuan('${p.id}', 'packerId', this.value)">${opts.replace(`value="${p.packerId}"`,`value="${p.packerId}" selected`)}</select></div><div class="form-group"><label>JAM START</label><input type="time" value="${p.jamStart||''}" onchange="window.updatePerbantuan('${p.id}', 'jamStart', this.value)"></div><div class="form-group"><label>JAM END</label><input type="time" value="${p.jamEnd||''}" onchange="window.updatePerbantuan('${p.id}', 'jamEnd', this.value)"></div><div><button type="button" class="btn btn-danger btn-small w-100" onclick="window.removePerbantuan('${p.id}')">HAPUS</button></div></div>`).join('');
+}
+
+// ==================== RENDER MASTER & AUDIT ====================
+function renderMasterTab() {
+  if (!state.isMasterDataUnlocked) return `<div class="form-section" style="text-align:center; padding:40px;"><div style="font-size:48px;">🔒</div><div class="section-title">MASTER DATA ACCESS</div><div style="margin:20px 0;"><input type="password" id="master-password" style="max-width:300px; padding:10px; border-radius:8px; border:1px solid #e2e8f0;"></div><button class="btn btn-primary" onclick="window.unlockMasterData()">UNLOCK</button></div>`;
+  const grouped = {};
+  state.libraryKegiatan.forEach(i => { if (!grouped[i.kode]) grouped[i.kode] = []; grouped[i.kode].push(i); });
+  return `
+    <div class="form-section"><div class="section-title">📚 LIBRARY KEGIATAN (KODE 1-9)</div><div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:16px;">${Object.entries(KODE_TKL).map(([kode,info]) => `<div style="background:#f8fafc; border-radius:12px; padding:12px;"><div style="display:flex; justify-content:space-between;"><div><span class="kode-badge kode-${kode}">KODE ${kode}</span><span style="margin-left:8px;">${info.icon} ${info.name}</span></div><button class="btn btn-primary btn-small" onclick="window.showTambahLibraryModal('${kode}')">+ TAMBAH</button></div><div style="max-height:200px; overflow-y:auto;">${(grouped[kode]||[]).map(item => `<div style="display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid #e2e8f0;"><span>${item.nama} ${item.durasi?`(${item.durasi} MIN)`:''}</span><button class="btn btn-danger btn-small" onclick="window.hapusLibraryItem('${item.id}')">HAPUS</button></div>`).join('')}${(grouped[kode]||[]).length===0?'<div style="padding:20px; text-align:center;">BELUM ADA KEGIATAN</div>':''}</div></div>`).join('')}</div></div>
+    <div class="form-section"><div class="section-title">📦 MASTER PRODUK</div><button class="btn btn-primary w-100" onclick="window.showTambahProdukModal()">+ PRODUK BARU</button><div class="master-data-grid">${state.produk.map(p => `<div class="master-card"><div><strong>${p.nama}</strong><br><small>TARGET: ${p.target} DUS/MENIT</small></div><button class="btn btn-danger btn-small" onclick="window.hapusProduk('${p.id}')">HAPUS</button></div>`).join('')}${state.produk.length===0?'<div class="empty-state">BELUM ADA DATA</div>':''}</div></div>
+    <div class="form-section"><div class="section-title">👥 MASTER PACKER</div><button class="btn btn-primary w-100" onclick="window.showTambahPackerModal()">+ PACKER BARU</button><div class="master-data-grid">${state.packer.map(p => `<div class="master-card"><div><strong>${p.nama}</strong></div><button class="btn btn-danger btn-small" onclick="window.hapusPacker('${p.id}')">HAPUS</button></div>`).join('')}${state.packer.length===0?'<div class="empty-state">BELUM ADA DATA</div>':''}</div></div>
+  `;
+}
+
+function renderAuditTab() {
+  return `<div class="form-section"><div class="section-title">📜 AUDIT TRAIL</div><div class="table-wrapper"><table><thead><tr><th>WAKTU</th><th>AKTIVITAS</th><th>DETAIL</th></tr></thead><tbody>${state.audit_trail.slice(0,50).map(a => `<tr><td>${new Date(a.timestamp).toLocaleString('id-ID')}</td><td>${a.activity||'-'}</td><td>${a.detail||'-'}</td></tr>`).join('')}${state.audit_trail.length===0?'<tr><td colspan="3" class="text-center">BELUM ADA AKTIVITAS</td></tr>':''}</tbody></table></div></div>`;
+}
+
+// ==================== RENDER APP ====================
+function renderApp() {
+  const app = document.getElementById('app');
+  if (!app) return;
+  const now = new Date();
+  const timeStr = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+  const dateStr = now.toLocaleDateString('id-ID',{weekday:'long',year:'numeric',month:'long',day:'numeric'}).toUpperCase();
+  app.innerHTML = `<div class="header"><div class="header-content"><h1>✨ OEE SYSTEM • TIMELINE MODE</h1><p>CREATED BY MSTD GOF</p></div><div style="display:flex; flex-direction:column; gap:8px; align-items:flex-end;"><div class="header-datetime"><div class="header-datetime-time" id="current-time">${timeStr}</div><div id="current-date">${dateStr}</div></div><button class="mode-toggle" onclick="window.toggleDarkMode()"><span>${state.theme==='dark'?'☀️':'🌙'}</span><span>${state.theme==='dark'?'LIGHT':'DARK'}</span></button></div></div>
+    <div class="tabs-container"><button class="tab-btn ${state.currentTab==='dashboard'?'active':''}" onclick="window.switchTab('dashboard')">📈 DASHBOARD</button><button class="tab-btn ${state.currentTab==='input'?'active':''}" onclick="window.switchTab('input')">✏️ INPUT TIMELINE</button><button class="tab-btn ${state.currentTab==='master'?'active':''}" onclick="window.switchTab('master')">💾 MASTER DATA</button><button class="tab-btn ${state.currentTab==='audit'?'active':''}" onclick="window.switchTab('audit')">⚙️ AUDIT</button></div>
+    <div class="content"><div id="dashboard-tab" class="tab-content ${state.currentTab==='dashboard'?'active':''}">${renderDashboard()}</div><div id="input-tab" class="tab-content ${state.currentTab==='input'?'active':''}">${renderInputTab()}</div><div id="master-tab" class="tab-content ${state.currentTab==='master'?'active':''}">${renderMasterTab()}</div><div id="audit-tab" class="tab-content ${state.currentTab==='audit'?'active':''}">${renderAuditTab()}</div></div>
+    <div id="toast-container" class="toast-container"></div>`;
+  if (state.currentTab === 'dashboard') setTimeout(() => { renderCharts(); renderHorizontalBars(getFilteredRecords()); }, 200);
+}
+
+// ==================== ACTIONS ====================
+window.updateFilter = (k,v) => { if(k==='startDate') state.filterStartDate=v; if(k==='endDate') state.filterEndDate=v; if(k==='shift') state.filterShift=v; if(k==='product') state.filterProduct=v; renderApp(); };
+window.resetFilters = () => { state.filterStartDate=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().split('T')[0]; state.filterEndDate=new Date().toISOString().split('T')[0]; state.filterShift=''; state.filterProduct=''; renderApp(); };
+window.switchTab = (t) => { state.currentTab=t; renderApp(); };
+window.toggleDarkMode = () => { state.theme=state.theme==='dark'?'light':'dark'; localStorage.setItem('darkMode',state.theme==='dark'); document.body.classList.toggle('dark-mode',state.theme==='dark'); renderApp(); };
+window.closeModal = () => { document.querySelectorAll('.modal-overlay').forEach(el=>el.remove()); };
+window.updateInputDate = (v) => { state.selectedDate=v; renderApp(); };
+window.updateInputShift = (v) => { state.selectedShift=v; state.shiftMinutes=SHIFTS[v]?.minutes||0; renderApp(); };
+window.updateOutputReject = (f,v) => { if(f==='good') state.goodOutput=parseFloat(v)||0; else state.reject=parseFloat(v)||0; renderApp(); };
+window.resetInputForm = () => { state.selectedDate=new Date().toISOString().split('T')[0]; state.selectedShift=''; state.timelineKegiatan=[]; state.produkRows=[{id:'prod_'+Date.now(),productId:'',batchNumber:''}]; state.packerInti=[]; state.packerCustom=[]; state.perbantuan=[]; state.goodOutput=0; state.reject=0; state.shiftMinutes=0; renderApp(); };
+window.addProdukRow = () => { state.produkRows.push({id:'prod_'+Date.now()+'_'+Math.random(),productId:'',batchNumber:''}); renderApp(); };
+window.removeProdukRow = (id) => { if(state.produkRows.length>1) state.produkRows=state.produkRows.filter(p=>p.id!==id); else showToast('MINIMAL 1 PRODUK','error'); renderApp(); };
+window.updateProdukRow = (id,f,v) => { const p=state.produkRows.find(p=>p.id===id); if(p) p[f]=v; renderApp(); };
+window.togglePackerInti = (id,isChecked) => { if(isChecked) { if(!state.packerInti.includes(id)) state.packerInti.push(id); } else state.packerInti=state.packerInti.filter(pid=>pid!=id); renderApp(); };
+window.addPackerCustom = () => { state.packerCustom.push({id:'pc_'+Date.now()+'_'+Math.random(),packerId:'',jamStart:'',jamEnd:''}); renderApp(); };
+window.updatePackerCustom = (id,f,v) => { const p=state.packerCustom.find(p=>p.id===id); if(p) { if(f==='packerId' && v && state.packerInti.includes(v)) { showToast('PACKER SUDAH DI INTI','error'); return; } p[f]=v; renderApp(); } };
+window.removePackerCustom = (id) => { state.packerCustom=state.packerCustom.filter(p=>p.id!==id); renderApp(); };
+window.addPerbantuan = () => { state.perbantuan.push({id:'pb_'+Date.now()+'_'+Math.random(),packerId:'',jamStart:'',jamEnd:''}); renderApp(); };
+window.updatePerbantuan = (id,f,v) => { const p=state.perbantuan.find(p=>p.id===id); if(p) p[f]=v; renderApp(); };
+window.removePerbantuan = (id) => { state.perbantuan=state.perbantuan.filter(p=>p.id!==id); renderApp(); };
+window.showTambahKegiatanModal = () => { if(!state.selectedShift) { showToast('PILIH SHIFT DULU','error'); return; } const start=getNextStart(), shiftEnd=getShiftEnd(); let opt='<option value="">PILIH KEGIATAN</option>'; const grouped={}; state.libraryKegiatan.forEach(i=>{if(!grouped[i.kode]) grouped[i.kode]=[]; grouped[i.kode].push(i);}); Object.entries(KODE_TKL).forEach(([kode,info])=>{(grouped[kode]||[]).forEach(item=>{opt+=`<option value="${item.nama}" data-kode="${kode}">${info.icon} ${item.nama} ${item.durasi?`(${item.durasi} MIN)`:''}</option>`;});}); const modal=`<div class="modal-overlay" onclick="if(event.target===this)window.closeModal()"><div class="modal-content"><h3>➕ TAMBAH KEGIATAN</h3><div class="form-group"><label>JAM MULAI</label><input type="time" id="modal-dari" value="${start}" ${state.timelineKegiatan.length===0?'readonly':''} class="input-field">${state.timelineKegiatan.length===0?'<small>Jam mulai shift</small>':''}</div><div class="form-group"><label>JAM SELESAI</label><input type="time" id="modal-jam" class="input-field" max="${shiftEnd}"><small>Maksimal: ${shiftEnd}</small></div><div class="form-group"><label>KEGIATAN</label><select id="modal-kegiatan" class="input-field" onchange="window.updateKodeDariKegiatan()">${opt}</select></div><div class="form-group" id="modal-wr-group" style="display:none;"><label>NO WR (WAJIB LS MESIN)</label><input type="text" id="modal-wr" class="input-field" placeholder="WR-001"></div><div class="form-group"><label>CATATAN</label><input type="text" id="modal-notes" class="input-field"></div><div style="display:flex; gap:12px; margin-top:20px;"><button class="btn btn-primary flex-1" onclick="window.tambahKegiatan()">TAMBAH</button><button class="btn btn-secondary flex-1" onclick="window.closeModal()">BATAL</button></div></div></div>`; document.body.insertAdjacentHTML('beforeend',modal); };
+window.updateKodeDariKegiatan = () => { const s=document.getElementById('modal-kegiatan'); const kode=s.options[s.selectedIndex]?.getAttribute('data-kode'); document.getElementById('modal-wr-group').style.display=kode==='3'?'block':'none'; };
+window.tambahKegiatan = () => { const dari=document.getElementById('modal-dari')?.value, jam=document.getElementById('modal-jam')?.value, s=document.getElementById('modal-kegiatan'), selected=s.options[s.selectedIndex], kegiatan=s?.value, kode=selected?.getAttribute('data-kode'), wr=document.getElementById('modal-wr')?.value, notes=document.getElementById('modal-notes')?.value; if(!dari||!jam||!kegiatan||!kode){ showToast('SEMUA FIELD WAJIB','error'); return; } const shiftEnd=getShiftEnd(); if(jam>shiftEnd && shiftEnd!=='07:00'){ showToast(`JAM SELESAI MAX ${shiftEnd}`,'error'); return; } if(state.timelineKegiatan.length===0 && dari!==getShiftStart()){ showToast(`KEGIATAN PERTAMA JAM ${getShiftStart()}`,'error'); return; } if(state.timelineKegiatan.length>0){ const last=state.timelineKegiatan[state.timelineKegiatan.length-1]; if(dari!==last.jam){ showToast(`HARUS LANJUT JAM ${last.jam}`,'error'); return; } } if(parseInt(kode)===3 && !wr){ showToast('LINE STOP MESIN WAJIB WR','error'); return; } state.timelineKegiatan.push({ dari, jam, kode:parseInt(kode), kegiatan:toUpper(kegiatan), notes:toUpper(notes||''), wr:toUpper(wr||'') }); window.closeModal(); renderApp(); showToast('KEGIATAN DITAMBAHKAN'); };
+window.hapusKegiatan = (i) => { state.timelineKegiatan.splice(i,1); renderApp(); };
+window.submitOEE = () => { if(!state.selectedShift){ showToast('PILIH SHIFT','error'); return; } if(state.timelineKegiatan.length===0){ showToast('MINIMAL 1 KEGIATAN','error'); return; } const oee=hitungOEEDariTimeline(); const notes=document.getElementById('input-notes')?.value||''; const packerIntiNames=state.packerInti.map(id=>state.packer.find(p=>p.id==id)?.nama||'').filter(Boolean); const packerCustomData=state.packerCustom.map(p=>{const pk=state.packer.find(pk=>pk.id==p.packerId); return{inisial:pk?.nama||'',jamStart:p.jamStart,jamEnd:p.jamEnd};}).filter(p=>p.inisial); const perbantuanData=state.perbantuan.map(p=>{const pk=state.packer.find(pk=>pk.id==p.packerId); return{inisial:pk?.nama||'',jamStart:p.jamStart,jamEnd:p.jamEnd};}).filter(p=>p.inisial); let packersField=packerIntiNames.join(', '); if(packerCustomData.length && packerIntiNames.length) packersField=packerIntiNames.join(', ')+' | '+JSON.stringify(packerCustomData); else if(packerCustomData.length) packersField=JSON.stringify(packerCustomData); const batches=state.produkRows.filter(r=>r.productId&&r.batchNumber).map(row=>{const prod=state.produk.find(p=>p.id==row.productId); return{batch:row.batchNumber,product:prod?.nama||'-',good:state.goodOutput/Math.max(1,state.produkRows.filter(r=>r.productId).length),reject:state.reject/Math.max(1,state.produkRows.filter(r=>r.productId).length)};}); const record={id:Date.now(),date:state.selectedDate,shift:state.selectedShift,operator:'-',shift_minutes:state.shiftMinutes,kegiatan:JSON.parse(JSON.stringify(state.timelineKegiatan)),batches,packers:packersField,perbantuan:perbantuanData.length?JSON.stringify(perbantuanData):null,total_running:oee.totalRunning,total_odt:oee.totalODT,total_line_stop_mesin:oee.totalLSM,total_line_stop_non_mesin:oee.totalLSNM,total_good:state.goodOutput,total_defect:state.reject,availability:oee.availActual,availability_365:oee.avail365,performance:oee.performance,quality:oee.quality,oee_actual:oee.oeeActual,oee_365:oee.oee365,target_output:oee.targetOutput,notes,created_at:new Date().toISOString()}; state.oee_records.unshift(record); saveDataToStorage(); addAuditLog('INPUT OEE',`${state.selectedDate} ${state.selectedShift} | GOOD: ${state.goodOutput}`); showToast('DATA BERHASIL DISIMPAN','success'); window.resetInputForm(); window.switchTab('dashboard'); };
+window.unlockMasterData = () => { const pwd=document.getElementById('master-password')?.value; if(pwd===MASTER_PASSWORD){ state.isMasterDataUnlocked=true; renderApp(); showToast('MASTER DATA ACCESS GRANTED','success'); } else showToast('PASSWORD SALAH','error'); };
+window.showTambahLibraryModal = (kode) => { const hasDuration=KODE_TKL[kode]?.hasDuration||false; const modal=`<div class="modal-overlay" onclick="if(event.target===this)window.closeModal()"><div class="modal-content"><h3>➕ TAMBAH KE LIBRARY KODE ${kode}</h3><div class="form-group"><label>NAMA KEGIATAN</label><input type="text" id="modal-nama" class="input-field"></div>${hasDuration?'<div class="form-group"><label>STANDAR DURASI (MENIT)</label><input type="number" id="modal-durasi" class="input-field"></div>':''}<div style="display:flex; gap:12px; margin-top:20px;"><button class="btn btn-primary" onclick="window.tambahLibraryKegiatan(\'${kode}\')">SIMPAN</button><button class="btn btn-secondary" onclick="window.closeModal()">BATAL</button></div></div></div>`; document.body.insertAdjacentHTML('beforeend',modal); };
+window.tambahLibraryKegiatan = (kode) => { const nama=document.getElementById('modal-nama')?.value; const durasi=parseFloat(document.getElementById('modal-durasi')?.value)||0; if(!nama){ showToast('ISI NAMA','error'); return; } state.libraryKegiatan.push({id:Date.now(),kode:parseInt(kode),nama:toUpper(nama),durasi}); saveDataToStorage(); window.closeModal(); renderApp(); showToast('KEGIATAN DITAMBAHKAN'); };
+window.hapusLibraryItem = (id) => { if(confirm('YAKIN HAPUS?')){ state.libraryKegiatan=state.libraryKegiatan.filter(i=>i.id!=id); saveDataToStorage(); renderApp(); showToast('DIHAPUS','warning'); } };
+window.showTambahProdukModal = () => { const modal=`<div class="modal-overlay" onclick="if(event.target===this)window.closeModal()"><div class="modal-content"><h3>➕ TAMBAH PRODUK</h3><div class="form-group"><label>NAMA PRODUK</label><input type="text" id="modal-nama" class="input-field"></div><div class="form-group"><label>TARGET (DUS/MENIT)</label><input type="number" id="modal-target" class="input-field" step="0.1"></div><div style="display:flex; gap:12px; margin-top:20px;"><button class="btn btn-primary" onclick="window.tambahProduk()">SIMPAN</button><button class="btn btn-secondary" onclick="window.closeModal()">BATAL</button></div></div></div>`; document.body.insertAdjacentHTML('beforeend',modal); };
+window.tambahProduk = () => { const nama=document.getElementById('modal-nama')?.value; const target=parseFloat(document.getElementById('modal-target')?.value); if(!nama||!target){ showToast('ISI SEMUA','error'); return; } state.produk.push({id:Date.now(),nama:toUpper(nama),target}); saveDataToStorage(); window.closeModal(); renderApp(); showToast('PRODUK DITAMBAHKAN'); };
+window.hapusProduk = (id) => { if(confirm('YAKIN HAPUS?')){ state.produk=state.produk.filter(p=>p.id!=id); saveDataToStorage(); renderApp(); } };
+window.showTambahPackerModal = () => { const modal=`<div class="modal-overlay" onclick="if(event.target===this)window.closeModal()"><div class="modal-content"><h3>➕ TAMBAH PACKER</h3><div class="form-group"><label>NAMA PACKER</label><input type="text" id="modal-nama" class="input-field"></div><div style="display:flex; gap:12px; margin-top:20px;"><button class="btn btn-primary" onclick="window.tambahPacker()">SIMPAN</button><button class="btn btn-secondary" onclick="window.closeModal()">BATAL</button></div></div></div>`; document.body.insertAdjacentHTML('beforeend',modal); };
+window.tambahPacker = () => { const nama=document.getElementById('modal-nama')?.value; if(!nama){ showToast('ISI NAMA','error'); return; } state.packer.push({id:Date.now(),nama:toUpper(nama)}); saveDataToStorage(); window.closeModal(); renderApp(); showToast('PACKER DITAMBAHKAN'); };
+window.hapusPacker = (id) => { if(confirm('YAKIN HAPUS?')){ state.packer=state.packer.filter(p=>p.id!=id); state.packerInti=state.packerInti.filter(pid=>pid!=id); state.packerCustom=state.packerCustom.filter(p=>p.packerId!=id); state.perbantuan=state.perbantuan.filter(p=>p.packerId!=id); saveDataToStorage(); renderApp(); } };
+window.showDetailModal = (record) => { const oee=record.oee_actual||0, avail=record.availability||0, perf=record.performance||0, qual=record.quality||0; const kegiatanHtml=record.kegiatan?.map(k=>`<div style="padding:8px; border-bottom:1px solid #e2e8f0;"><strong>${k.dari} - ${k.jam}</strong> | KODE ${k.kode} | ${k.kegiatan}${k.notes?`<br><small>📝 ${k.notes}</small>`:''}${k.wr?`<br><small>📋 WR: ${k.wr}</small>`:''}</div>`).join('')||'<div>TIDAK ADA KEGIATAN</div>'; const batchHtml=record.batches?.map(b=>`<div style="padding:8px; border-bottom:1px solid #e2e8f0;"><strong>${b.batch||'-'}</strong> | ${b.product||'-'} | GOOD: ${b.good||0} | REJECT: ${b.reject||0}</div>`).join('')||'<div>TIDAK ADA BATCH</div>'; const modal=`<div class="modal-overlay" onclick="if(event.target===this)window.closeModal()"><div class="modal-content" style="max-width:600px;"><h3 style="margin-bottom:16px;">📋 DETAIL RECORD</h3><div style="background:#f1f5f9; padding:12px; border-radius:12px; margin-bottom:16px;"><div><strong>${record.date}</strong> | ${record.shift}</div><div>OPERATOR: ${record.operator||'-'}</div></div><div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:16px;"><div style="text-align:center; padding:8px; background:#f1f5f9; border-radius:8px;"><div style="font-size:10px;">A%</div><div style="font-weight:bold; ${avail<93?'color:#ef4444;':'color:#10b981;'}">${avail.toFixed(1)}%</div></div><div style="text-align:center; padding:8px; background:#f1f5f9; border-radius:8px;"><div style="font-size:10px;">P%</div><div style="font-weight:bold; ${perf<95?'color:#ef4444;':'color:#10b981;'}">${perf.toFixed(1)}%</div></div><div style="text-align:center; padding:8px; background:#f1f5f9; border-radius:8px;"><div style="font-size:10px;">Q%</div><div style="font-weight:bold; ${qual<98?'color:#ef4444;':'color:#10b981;'}">${qual.toFixed(1)}%</div></div><div style="text-align:center; padding:8px; background:linear-gradient(135deg,#fce7f3,#fbcfe8); border-radius:8px;"><div style="font-size:10px;">OEE</div><div style="font-weight:bold; ${oee<88?'color:#ef4444;':'color:#10b981;'}">${oee.toFixed(1)}%</div></div></div><div style="margin-bottom:16px;"><div style="font-weight:bold; margin-bottom:8px;">⏱️ TIMELINE KEGIATAN</div><div style="max-height:200px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">${kegiatanHtml}</div></div><div style="margin-bottom:16px;"><div style="font-weight:bold; margin-bottom:8px;">📦 BATCH & OUTPUT</div><div style="max-height:150px; overflow-y:auto; border:1px solid #e2e8f0; border-radius:8px;">${batchHtml}</div></div><div style="margin-bottom:16px;"><div style="font-weight:bold; margin-bottom:8px;">👥 PACKER</div><div style="padding:8px; background:#f1f5f9; border-radius:8px;">${formatPackerDisplay(record)}</div></div>${record.notes?`<div><strong>📝 NOTES:</strong><br>${record.notes}</div>`:''}<div style="display:flex; gap:12px; margin-top:20px;"><button class="btn btn-secondary" onclick="window.closeModal()">TUTUP</button></div></div></div>`; document.body.insertAdjacentHTML('beforeend',modal); };
+
+// ==================== INIT ====================
+function init() {
+  document.body.classList.toggle('dark-mode', state.theme === 'dark');
+  loadDataFromStorage();
+  if (state.libraryKegiatan.length === 0) {
+    state.libraryKegiatan = [
+      { id: 1, kode: 1, nama: 'SETUP MESIN', durasi: 30 }, { id: 2, kode: 1, nama: 'GANTI ROLL', durasi: 15 },
+      { id: 3, kode: 2, nama: 'RUNNING PRODUKSI', durasi: 0 }, { id: 4, kode: 3, nama: 'MOTOR OVERHEAT', durasi: 0 },
+      { id: 5, kode: 3, nama: 'BELT PUTUS', durasi: 0 }, { id: 6, kode: 5, nama: '5R AREA', durasi: 10 },
+      { id: 7, kode: 6, nama: 'PM MESIN', durasi: 0 }, { id: 8, kode: 7, nama: 'CLEANING AKHIR', durasi: 20 },
+      { id: 9, kode: 8, nama: 'ISTIRAHAT', durasi: 30 }, { id: 10, kode: 9, nama: 'MATERIAL HABIS', durasi: 0 }
+    ];
+  }
+  if (state.produk.length === 0) state.produk = [{ id: 1, nama: 'ORAL SUSPENSI', target: 2.5 }, { id: 2, nama: 'STERIL INJEKSI', target: 3.0 }];
+  if (state.packer.length === 0) state.packer = [{ id: 1, nama: 'BUDI' }, { id: 2, nama: 'ANDI' }, { id: 3, nama: 'CICI' }, { id: 4, nama: 'DEDI' }];
+  saveDataToStorage();
+  renderApp();
+  setInterval(() => {
+    const now = new Date();
+    const timeEl = document.getElementById('current-time');
+    const dateEl = document.getElementById('current-date');
+    if (timeEl) timeEl.textContent = `${now.getHours().toString().padStart(2,'0')}:${now.getMinutes().toString().padStart(2,'0')}:${now.getSeconds().toString().padStart(2,'0')}`;
+    if (dateEl) dateEl.textContent = now.toLocaleDateString('id-ID', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+  }, 1000);
+}
+
+init();
+</script>
+</body>
+</html>
